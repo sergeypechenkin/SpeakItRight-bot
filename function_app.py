@@ -2,9 +2,10 @@ import azure.functions as func
 import logging
 import os
 from azure.storage.blob import BlobServiceClient, BlobClient, ContainerClient
+from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 from telebot import TeleBot
 import json
-from openai import AzureOpenAI
+from openai import OpenAI
 
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
@@ -33,11 +34,12 @@ def http_trigger(req: func.HttpRequest) -> func.HttpResponse:
                 # Log the received message
                 logging.warning(f'User {username} with id {user_id} sent a message: {update["message"]["text"]}')
 
-                # Get the Azure storage connection string from environment variables
-                connection_string = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
+                # Get the Azure storage account URL from environment variables
+                storage_account_url = os.getenv("AZURE_STORAGE_ACCOUNT_URL")  # e.g., "https://<account_name>.blob.core.windows.net"
 
-                # Initialize the BlobServiceClient
-                blob_service_client = BlobServiceClient.from_connection_string(conn_str=connection_string)
+                # Initialize the BlobServiceClient with managed identity
+                credential = DefaultAzureCredential()
+                blob_service_client = BlobServiceClient(account_url=storage_account_url, credential=credential)
 
                 # Get the blob client for the specific blob
                 blob_client = blob_service_client.get_blob_client("history", f'{fileprefix}_history.txt')
@@ -141,19 +143,20 @@ def get_response(conversation):
     text (str): The response from the AI model.
     """
 
-    # Initialize the AzureOpenAI client
-    client = AzureOpenAI(
-        api_key=os.getenv("AZURE_OPENAI_KEY"),  
-        api_version="2024-12-01-preview",
-        azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT")
+    # Initialize the OpenAI client for Azure AI Foundry
+    deployment_name = os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME")
+    token_provider = get_bearer_token_provider(DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default")
+
+    client = OpenAI(
+        base_url=os.getenv("AZURE_OPENAI_ENDPOINT"),
+        api_key=token_provider
     )
 
-    # Create a chat completion using the AzureOpenAI client
     response = client.chat.completions.create(
-        model="gpt-4",
+        model=deployment_name,
         messages=conversation,
     )
-    
+
     # Extract the content from the response
     text = response.choices[0].message.content
 
