@@ -5,9 +5,11 @@
     "FUNCTIONS_WORKER_RUNTIME": "python",
     "AzureWebJobsFeatureFlags": "EnableWorkerIndexing",
     "AZURE_OPENAI_ENDPOINT": "https://XXXXXXXXXXXXXX.openai.azure.com/",
-    "AZURE_OPENAI_KEY": "90fa0b1e801fXXXXXXXXXXXXXXXXXXXX",
+    "AZURE_OPENAI_DEPLOYMENT_NAME": "gpt-4o",
+    "AZURE_OPENAI_KEY": "your-api-key-here (only for local testing, omit in Azure to use Managed Identity)",
     "TELEGRAM_BOT_TOKEN": "6985477804:AXXXXXXXXXXXXXXXXXXXXXXXXXX",
     "Language": "English",
-    "AZURE_STORAGE_CONNECTION_STRING": "DefaultEndpointsProtocol=https;AccountName=XXXXXXX;AccountKey=XXXXXXXXXXXXXXXXXXXXXXXXXXXX==;EndpointSuffix=core.windows.net"
+    "AZURE_STORAGE_CONNECTION_STRING": "DefaultEndpointsProtocol=https;AccountName=XXXXXXX;AccountKey=XXXXXXXXXXXXXXXXXXXXXXXXXXXX==;EndpointSuffix=core.windows.net (only for local testing, omit in Azure to use Managed Identity)",
+    "AZURE_STORAGE_ACCOUNT_URL": "https://youraccount.blob.core.windows.net/"
   }
 }
