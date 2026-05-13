@@ -34,12 +34,14 @@ def http_trigger(req: func.HttpRequest) -> func.HttpResponse:
                 # Log the received message
                 logging.warning(f'User {username} with id {user_id} sent a message: {update["message"]["text"]}')
 
-                # Get the Azure storage account URL from environment variables
-                storage_account_url = os.getenv("AZURE_STORAGE_ACCOUNT_URL")  # e.g., "https://<account_name>.blob.core.windows.net"
-
-                # Initialize the BlobServiceClient with managed identity
-                credential = DefaultAzureCredential()
-                blob_service_client = BlobServiceClient(account_url=storage_account_url, credential=credential)
+                # Initialize BlobServiceClient: use connection string locally, Managed Identity in Azure
+                storage_connection_string = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
+                if storage_connection_string:
+                    blob_service_client = BlobServiceClient.from_connection_string(storage_connection_string)
+                else:
+                    storage_account_url = os.getenv("AZURE_STORAGE_ACCOUNT_URL")
+                    credential = DefaultAzureCredential()
+                    blob_service_client = BlobServiceClient(account_url=storage_account_url, credential=credential)
 
                 # Get or create the container
                 container_client = blob_service_client.get_container_client("history")
@@ -149,19 +151,27 @@ def get_response(conversation):
     text (str): The response from the AI model.
     """
 
-    # Initialize the Azure OpenAI client with managed identity
+    # Initialize Azure OpenAI client: use API key locally, Managed Identity in Azure
     deployment_name = os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME")
     endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
-    token_provider = get_bearer_token_provider(
-        DefaultAzureCredential(),
-        "https://cognitiveservices.azure.com/.default"
-    )
+    api_key = os.getenv("AZURE_OPENAI_KEY")
 
-    client = AzureOpenAI(
-        azure_endpoint=endpoint,
-        azure_ad_token_provider=token_provider,
-        api_version="2024-05-01-preview"
-    )
+    if api_key:
+        client = AzureOpenAI(
+            azure_endpoint=endpoint,
+            api_key=api_key,
+            api_version="2024-05-01-preview"
+        )
+    else:
+        token_provider = get_bearer_token_provider(
+            DefaultAzureCredential(),
+            "https://cognitiveservices.azure.com/.default"
+        )
+        client = AzureOpenAI(
+            azure_endpoint=endpoint,
+            azure_ad_token_provider=token_provider,
+            api_version="2024-05-01-preview"
+        )
 
     response = client.chat.completions.create(
         model=deployment_name,
